@@ -327,6 +327,11 @@
       display: flex;
       gap: 1.25rem;
     }
+  .tag { font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.06em; padding: 0.1rem 0.45rem; border-radius: 999px; border: 1px solid; margin-left: 0.4rem; vertical-align: middle; }
+    .tag.pilot { color: #34d399; border-color: rgba(52, 211, 153, 0.45); }
+    .tag.planned { color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); }
+    .metrics-strip { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+    @media (max-width: 640px) { header { flex-direction: column; align-items: flex-start; gap: 0.75rem; } nav { flex-wrap: wrap; gap: 0.5rem 1.25rem; } }
   </style>
 </head>
 <body>
@@ -348,34 +353,36 @@
     <span class="badge">PROTOCOL SPECIFICATION &amp; PUBLIC AUDITOR</span>
     <h1>Verifiable Plastic Recovery <em>Infrastructure.</em></h1>
     <p class="lead">
-      RutaPET is an open, zero-server traceability protocol built by Circular Polymer Labs LLC.
-      Field collection events across multi-polymer streams (PET, PP, PE) are cryptographically hashed,
-      pinned to decentralized storage (IPFS / OORT), and anchored on-chain for transparent EPR settlement.
+      RutaPET is an open traceability protocol under development by Circular Polymer Labs LLC.
+      Field collection events are cryptographically hashed, pinned to IPFS, and anchored on Solana Devnet (a test network).
+      <span class="tag pilot">PILOT</span> runs today on Devnet; <span class="tag planned">PLANNED</span> is not built yet.
     </p>
 
     <div class="grid-3">
       <article class="card">
-        <span class="card-num">01 — EDGE CAPTURE</span>
-        <h3>Multi-Polymer Field Proof</h3>
+        <span class="card-num">01 — EDGE CAPTURE <span class="tag pilot">PILOT</span></span>
+        <h3>Field Capture Proof</h3>
         <p>
-          Mobile collector nodes capture timestamped video evidence, net mass (PET, PP, PE), and
-          SHA-256 media digests locally before batching daily shift manifests.
+          The collector app records, per stop, a photo, the declared mass (entered by hand; scale integration is planned),
+          the time and GPS when available. The photo is compressed, stripped of EXIF metadata and hashed (SHA-256) on the device
+          before the daily shift manifest is closed. Polymer sorting happens later at the plant, not in the field.
         </p>
       </article>
       <article class="card">
-        <span class="card-num">02 — DECENTRALIZED STORAGE</span>
-        <h3>Immutable IPFS Manifests</h3>
+        <span class="card-num">02 — IPFS STORAGE <span class="tag pilot">PILOT</span></span>
+        <h3>Content-Addressed IPFS Manifests</h3>
         <p>
-          Each shift manifest (<code>rutapet.jornada.v1</code>) is serialized into canonical JSON,
-          hashed, and pinned to IPFS/OORT Storage without centralized cloud databases.
+          Each shift manifest (<code>rutapet.jornada.v1</code>) is serialized as JSON, hashed with SHA-256 and pinned to IPFS
+          through a pinning service (Pinata), together with its photos. A CID cannot change, but availability depends on the pinning.
+          Extra redundancy (e.g. OORT, Arweave) is <span class="tag planned">PLANNED</span>.
         </p>
       </article>
       <article class="card">
-        <span class="card-num">03 — ON-CHAIN SETTLEMENT</span>
-        <h3>Direct Collector Payouts</h3>
+        <span class="card-num">03 — ON-CHAIN ANCHOR <span class="tag pilot">PILOT</span></span>
+        <h3>Public Anchoring</h3>
         <p>
-          Manifest CIDs are anchored on public ledgers (Polygon / Solana), enabling auditable Extended
-          Producer Responsibility (EPR) accounting with high direct payout ratios.
+          The manifest CID, total mass and stop count are written as a Memo transaction on Solana Devnet.
+          Mainnet anchoring, rPET issuance, collector payouts and EPR accounting are <span class="tag planned">PLANNED</span> and not operational.
         </p>
       </article>
     </div>
@@ -384,24 +391,31 @@
       <p class="section-label">LIVE VERIFICATION TOOL</p>
       <h2>Public Shift &amp; IPFS Manifest Auditor</h2>
       <p style="color: var(--muted); font-size: 0.95rem;">
-        Enter any RutaPET IPFS Content Identifier (CID) to fetch the decentralized manifest,
-        recompute its SHA-256 integrity hash in your browser, and inspect recorded stops.
+        Enter a RutaPET IPFS Content Identifier (CID) to fetch the manifest, recompute its SHA-256 hash in your browser,
+        check its anchor on Solana Devnet and inspect the recorded stops.<br>
+        <span style="font-size:0.85rem">A matching hash proves the manifest was not altered after sealing. It does not prove that the declared weights are true.
+        Hash scheme: SHA-256 of <code>JSON.stringify</code> of the manifest without its <code>hash</code> field, keys in stored order, UTF-8.
+        A formal canonicalization spec is planned.</span>
       </p>
 
       <div class="auditor-box">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
           <label for="cidInput" style="font-size:0.85rem; color:var(--muted);">IPFS Manifest CID (v0 or v1)</label>
-          <button type="button" class="btn-secondary" onclick="loadSampleCID()">Load Field Test CID (2026-11-11)</button>
+          <button type="button" class="btn-secondary" onclick="loadSampleCID()">Load Devnet test (2026-11-13)</button>
         </div>
 
         <div class="input-row">
           <input
             type="text"
             id="cidInput"
-            placeholder="e.g. QmayqhHpVjH8RyYWvPfE7QwLzbejWgf43VvebeNTLWyjvF"
-            value="QmayqhHpVjH8RyYWvPfE7QwLzbejWgf43VvebeNTLWyjvF"
+            placeholder="Paste a manifest CID (Qm… or bafy…)"
+            value=""
           />
           <button type="button" id="verifyBtn" onclick="auditManifest()">Verify on IPFS</button>
+        </div>
+
+        <div class="input-row" style="margin-top:0.5rem">
+          <input type="text" id="txInput" placeholder="Solana Devnet transaction signature (optional)" />
         </div>
 
         <div id="statusBar" class="status-bar"></div>
@@ -420,12 +434,18 @@
               <span>Integrity Check</span>
               <strong id="resIntegrity" style="font-size:1rem;">—</strong>
             </div>
+            <div class="metric-pill">
+              <span>On-chain anchor</span>
+              <strong id="resAnchor" style="font-size:1rem;">—</strong>
+            </div>
           </div>
 
           <div style="font-family:var(--mono); font-size:0.8rem; color:var(--muted); word-break:break-all; margin-bottom:1rem;">
             <div><strong>CID:</strong> <span id="resCid"></span></div>
-            <div><strong>Manifest SHA-256:</strong> <span id="resHash"></span></div>
+            <div><strong>Computed SHA-256:</strong> <span id="resHash"></span></div>
           </div>
+
+          <div id="resNotes" style="font-size:0.85rem; margin-bottom:1rem;"></div>
 
           <div style="overflow-x:auto;">
             <table>
@@ -433,8 +453,9 @@
                 <tr>
                   <th>#</th>
                   <th>Timestamp (UTC)</th>
-                  <th>Polymer / Weight</th>
+                  <th>Declared weight</th>
                   <th>Evidence File</th>
+                  <th>Photo</th>
                   <th>Evidence SHA-256</th>
                 </tr>
               </thead>
@@ -446,8 +467,8 @@
         <div class="file-box">
           <h3 style="font-size:1rem; margin-bottom:0.25rem;">Verify Local Evidence File (SHA-256)</h3>
           <p style="font-size:0.85rem; color:var(--muted);">
-            Select an original video or photo file from your device. Its SHA-256 digest is calculated locally
-            and matched against the loaded manifest without uploading the file.
+            Select the evidence file as pinned (download it from the Photo link). Its SHA-256 is calculated locally and matched
+            against the loaded manifest without uploading the file. Photos are hashed after compression and EXIF removal; older manifests hash the original video.
           </p>
           <input type="file" id="evidenceFileInput" onchange="verifyLocalFile()" />
           <div id="fileVerifyStatus" class="status-bar"></div>
@@ -469,28 +490,24 @@
 
   <script>
     let currentManifest = null;
+    const GATEWAYS = ["https://ipfs.io/ipfs/", "https://dweb.link/ipfs/", "https://gateway.pinata.cloud/ipfs/"];
+    const DEVNET_RPC = "https://api.devnet.solana.com";
+    const ANCHORS = ["GmdW94ixcb4j4wfeknK3vdfH5dBTmdKYc3yE9MRGx7EC"];   // Devnet keys that write the Memo transactions
+    const DEMO_CID = "QmSnV8Fvv1VbxYowZ8DQxh7RnFt5PsdqoQCdRT6qMwnHcF";   // Devnet field test, 2026-11-13 (26 stops)
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const okCid = c => /^[A-Za-z0-9]{40,100}$/.test(c || "");
+    const okSig = c => /^[1-9A-HJ-NP-Za-km-z]{60,100}$/.test(c || "");
+    const grams = s => typeof s.gramos === "number" ? s.gramos : (typeof s.kg === "number" ? s.kg * 1000 : NaN);
+    const validG = g => Number.isFinite(g) && g > 0;
 
-    const GATEWAYS = [
-      "https://ipfs.io/ipfs/",
-      "https://dweb.link/ipfs/",
-      "https://gateway.pinata.cloud/ipfs/"
-    ];
-
-    function loadSampleCID() {
-      document.getElementById("cidInput").value = "QmayqhHpVjH8RyYWvPfE7QwLzbejWgf43VvebeNTLWyjvF";
-      auditManifest();
-    }
+    function loadSampleCID() { $("cidInput").value = DEMO_CID; $("txInput").value = ""; auditManifest(); }
 
     async function sha256Hex(buffer) {
-      const hashBuffer = await crypto.subtle.digest("SHA-256", buffer);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+      const h = await crypto.subtle.digest("SHA-256", buffer);
+      return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, "0")).join("");
     }
-
-    function setStatus(el, html, visible = true) {
-      el.innerHTML = html;
-      el.classList.toggle("visible", visible);
-    }
+    function setStatus(el, html, visible = true) { el.innerHTML = html; el.classList.toggle("visible", visible); }   // callers pass escaped html
 
     async function fetchFromIPFS(cid) {
       for (const gw of GATEWAYS) {
@@ -499,129 +516,127 @@
           const timeoutId = setTimeout(() => controller.abort(), 9000);
           const res = await fetch(gw + cid, { signal: controller.signal });
           clearTimeout(timeoutId);
-          if (res.ok) {
-            return await res.text();
-          }
-        } catch (e) {
-          // Try next gateway
-        }
+          if (res.ok) return await res.text();
+        } catch (e) { /* next gateway */ }
       }
       throw new Error("Unable to retrieve CID from public IPFS gateways.");
     }
 
-    async function auditManifest() {
-      const cid = document.getElementById("cidInput").value.trim();
-      const statusBar = document.getElementById("statusBar");
-      const resultsBox = document.getElementById("auditResults");
-      const btn = document.getElementById("verifyBtn");
-
-      if (!cid) {
-        setStatus(statusBar, '<span class="err">Please enter a valid IPFS CID.</span>');
-        return;
-      }
-
-      btn.disabled = true;
-      resultsBox.classList.remove("visible");
-      setStatus(statusBar, 'Querying decentralized IPFS gateways for <strong>' + cid + '</strong>...');
-
+    async function rpc(method, params) {
+      const r = await fetch(DEVNET_RPC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+      const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result;
+    }
+    /* Anchor = a Memo on Solana Devnet that contains the CID. With a tx signature it checks that tx; without one it searches the registry keys. */
+    async function checkAnchor(cid, tx) {
       try {
-        const rawText = await fetchFromIPFS(cid);
-        const data = JSON.parse(rawText);
-        currentManifest = data;
-
-        const stops = Array.isArray(data.paradas) ? data.paradas : (Array.isArray(data.stops) ? data.stops : []);
-        let totalGrams = 0;
-
-        stops.forEach(s => {
-          if (typeof s.gramos === "number") totalGrams += s.gramos;
-          else if (typeof s.kg === "number") totalGrams += s.kg * 1000;
-        });
-
-        // Recompute canonical payload hash if hash field is present
-        let integrityHtml = '<span class="ok">VERIFIED</span>';
-        let computedHash = data.hash || "N/A";
-
-        if (data.hash) {
-          const clone = { ...data };
-          delete clone.hash;
-          const encoder = new TextEncoder();
-          const checkHash = await sha256Hex(encoder.encode(JSON.stringify(clone)));
-          if (checkHash === data.hash) {
-            integrityHtml = '<span class="ok">✔ SHA-256 MATCH</span>';
-          } else {
-            integrityHtml = '<span class="warn">✔ PINNED (CUSTOM CANONICAL)</span>';
-          }
+        if (tx) {
+          const d = await rpc("getTransaction", [tx, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0, commitment: "confirmed" }]);
+          const ix = d && d.transaction.message.instructions.find(i => i.program === "spl-memo");
+          return ix && String(ix.parsed).includes(cid) ? { state: "ok", sig: tx, time: d.blockTime } : { state: "none" };
         }
+        for (const a of ANCHORS) {
+          const sigs = await rpc("getSignaturesForAddress", [a, { limit: 200 }]);
+          const hit = sigs.find(x => x.memo && x.memo.includes(cid));
+          if (hit) return { state: "ok", sig: hit.signature, time: hit.blockTime };
+        }
+        return { state: "none" };
+      } catch (e) { return { state: "error" }; }
+    }
+    function nextGw(img) { const g = +img.dataset.g + 1; if (g < GATEWAYS.length) { img.dataset.g = g; img.src = GATEWAYS[g] + img.dataset.cid; } }
+    function addCell(tr, text, cls) { const c = document.createElement("td"); if (cls) c.className = cls; c.textContent = text; tr.appendChild(c); return c; }
 
-        document.getElementById("resMass").textContent = (totalGrams / 1000).toFixed(3) + " kg";
-        document.getElementById("resStops").textContent = stops.length;
-        document.getElementById("resIntegrity").innerHTML = integrityHtml;
-        document.getElementById("resCid").textContent = cid;
-        document.getElementById("resHash").textContent = computedHash;
+    async function auditManifest() {
+      const cid = $("cidInput").value.trim(), tx = $("txInput").value.trim();
+      const statusBar = $("statusBar"), resultsBox = $("auditResults"), btn = $("verifyBtn");
+      if (!okCid(cid)) { setStatus(statusBar, '<span class="err">Please enter a valid IPFS CID.</span>'); return; }
+      if (tx && !okSig(tx)) { setStatus(statusBar, '<span class="err">The transaction signature is not valid.</span>'); return; }
 
-        const tbody = document.getElementById("stopsTableBody");
-        tbody.innerHTML = "";
+      btn.disabled = true; resultsBox.classList.remove("visible");
+      setStatus(statusBar, "Querying IPFS gateways for <strong>" + esc(cid) + "</strong>...");
+      try {
+        const data = JSON.parse(await fetchFromIPFS(cid));
+        currentManifest = data;
+        const stops = Array.isArray(data.paradas) ? data.paradas : (Array.isArray(data.stops) ? data.stops : []);
+        let total = 0, invalid = 0;
+        stops.forEach(s => { const g = grams(s); validG(g) ? total += g : invalid++; });
 
-        stops.slice(0, 100).forEach((s, idx) => {
-          const tr = document.createElement("tr");
-          const num = s.n || (idx + 1);
-          const time = s.hora || s.timestamp || "—";
-          const polymer = s.polimero || s.polymer || "PET";
-          const weight = s.gramos ? `${s.gramos} g` : (s.kg ? `${s.kg} kg` : "—");
-          const ev = s.evidencia || s.evidence || {};
-          const fileName = ev.nombre || ev.name || "—";
-          const fileHash = ev.sha256 ? ev.sha256.slice(0, 16) + "..." : "—";
+        // Integrity: recompute the hash. Only an exact match counts as verified.
+        let integ, calc = "—", matched = false;
+        if (!data.hash) integ = '<span class="warn">? NO HASH FIELD</span>';
+        else {
+          const { hash, ...base } = data;
+          calc = await sha256Hex(new TextEncoder().encode(JSON.stringify(base)));
+          matched = calc === hash;
+          integ = matched ? '<span class="ok">✔ HASH MATCH</span>' : '<span class="err">✖ HASH MISMATCH</span>';
+          if (!matched) calc += "  (manifest claims " + hash + ")";
+        }
+        const anchor = await checkAnchor(cid, tx);
+        const link = anchor.sig ? ' · <a href="https://explorer.solana.com/tx/' + esc(anchor.sig) + '?cluster=devnet" target="_blank" rel="noopener">tx</a>' : "";
+        $("resAnchor").innerHTML = anchor.state === "ok" ? '<span class="ok">✔ ANCHORED · DEVNET</span>' + link
+          : anchor.state === "none" ? '<span class="err">✖ NOT FOUND</span>' : '<span class="warn">? RPC UNAVAILABLE</span>';
 
-          tr.innerHTML = `
-            <td>${num}</td>
-            <td class="mono">${time}</td>
-            <td><strong>${polymer}</strong> · ${weight}</td>
-            <td class="mono">${fileName}</td>
-            <td class="mono">${fileHash}</td>
-          `;
+        $("resMass").textContent = (total / 1000).toFixed(3) + " kg";
+        $("resStops").textContent = stops.length;
+        $("resIntegrity").innerHTML = integ;
+        $("resCid").textContent = cid;
+        $("resHash").textContent = calc;
+
+        const notes = [];
+        if (invalid) notes.push('<span class="warn">⚠ ' + invalid + " stop(s) with missing or invalid weight (not counted).</span>");
+        if (typeof data.total_kg === "number" && Math.abs(data.total_kg * 1000 - total) > 1) notes.push('<span class="warn">⚠ Declared total (' + esc(data.total_kg) + " kg) differs from the sum of valid stops.</span>");
+        if (stops.length > 100) notes.push("Showing the first 100 of " + stops.length + " stops.");
+        if (anchor.state === "none" && !tx) notes.push("Anchor not found among the registry keys. If it was sealed by another key, paste its transaction signature above.");
+        $("resNotes").innerHTML = notes.join("<br>");
+
+        const tbody = $("stopsTableBody"); tbody.innerHTML = "";
+        stops.slice(0, 100).forEach((s, i) => {
+          const tr = document.createElement("tr"), ev = s.evidencia || s.evidence || {}, g = grams(s);
+          addCell(tr, s.n || i + 1);
+          addCell(tr, s.hora || s.timestamp || "—", "mono");
+          addCell(tr, validG(g) ? g + " g" : "⚠ invalid");
+          addCell(tr, ev.nombre || ev.name || "—", "mono");
+          const ph = addCell(tr, "—");
+          if (okCid(ev.cid)) {
+            ph.textContent = "";
+            const a = document.createElement("a"); a.href = GATEWAYS[0] + ev.cid; a.target = "_blank"; a.rel = "noopener";
+            const im = document.createElement("img"); im.src = GATEWAYS[0] + ev.cid; im.dataset.g = "0"; im.dataset.cid = ev.cid; im.loading = "lazy";
+            im.width = 48; im.height = 48; im.style.cssText = "object-fit:cover;border-radius:6px"; im.onerror = () => nextGw(im);
+            a.appendChild(im); ph.appendChild(a);
+            if (ev.origen) { const o = document.createElement("div"); o.className = "mono"; o.textContent = ev.origen; ph.appendChild(o); }
+          }
+          addCell(tr, ev.sha256 ? String(ev.sha256).slice(0, 16) + "…" : "—", "mono");
           tbody.appendChild(tr);
         });
 
-        setStatus(statusBar, '<span class="ok">✔ Manifest retrieved and verified from IPFS.</span>');
+        setStatus(statusBar, matched ? '<span class="ok">✔ Manifest retrieved from IPFS. Integrity hash matches.</span>'
+          : '<span class="warn">Manifest retrieved, but its integrity could not be confirmed (see Integrity Check).</span>');
         resultsBox.classList.add("visible");
       } catch (err) {
-        setStatus(statusBar, '<span class="err">✖ ' + err.message + '</span>');
-      } finally {
-        btn.disabled = false;
-      }
+        setStatus(statusBar, '<span class="err">✖ ' + esc(err.message) + "</span>");
+      } finally { btn.disabled = false; }
     }
 
     async function verifyLocalFile() {
-      const input = document.getElementById("evidenceFileInput");
-      const status = document.getElementById("fileVerifyStatus");
+      const input = $("evidenceFileInput"), status = $("fileVerifyStatus");
       if (!input.files || !input.files[0]) return;
-
       const file = input.files[0];
-      setStatus(status, "Computing local SHA-256 digest for <strong>" + file.name + "</strong>...");
-
+      setStatus(status, "Computing local SHA-256 digest for <strong>" + esc(file.name) + "</strong>...");
       try {
-        const buffer = await file.arrayBuffer();
-        const hex = await sha256Hex(buffer);
-
+        const hex = await sha256Hex(await file.arrayBuffer());
         let matchMsg = "";
         if (currentManifest) {
           const stops = currentManifest.paradas || currentManifest.stops || [];
-          const found = stops.find(s => {
-            const ev = s.evidencia || s.evidence || {};
-            return ev.sha256 === hex;
-          });
-          if (found) {
-            matchMsg = `<br><span class="ok">✔ MATCH FOUND in manifest stop #${found.n || "?"} (${found.gramos || 0} g)</span>`;
-          } else {
-            matchMsg = `<br><span class="warn">No matching hash found in the currently loaded manifest.</span>`;
-          }
+          const found = stops.find(s => (s.evidencia || s.evidence || {}).sha256 === hex);
+          matchMsg = found ? '<br><span class="ok">✔ MATCH FOUND in manifest stop #' + esc(found.n || "?") + " (" + esc(found.gramos || 0) + " g)</span>"
+            : '<br><span class="warn">No matching hash found in the currently loaded manifest.</span>';
         }
-
-        setStatus(status, `File SHA-256: <strong>${hex}</strong>${matchMsg}`);
-      } catch (e) {
-        setStatus(status, `<span class="err">Error hashing file: ${e.message}</span>`);
-      }
+        setStatus(status, "File SHA-256: <strong>" + esc(hex) + "</strong>" + matchMsg);
+      } catch (e) { setStatus(status, '<span class="err">Error hashing file: ' + esc(e.message) + "</span>"); }
     }
+
+    // Deep link from the collector app: ?cid=...&tx=...
+    const q = new URLSearchParams(location.search);
+    if (q.get("cid")) { $("cidInput").value = q.get("cid"); $("txInput").value = q.get("tx") || ""; auditManifest(); }
   </script>
 </body>
 </html>
